@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTTP Protocol Study Notes</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            margin-top: 20px;
+            margin-bottom: 20px;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px 0;
+            background: linear-gradient(45deg, #3498db, #2c3e50);
+            color: white;
+            border-radius: 10px;
+            margin: -20px -20px 40px -20px;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #3498db;
+            flex-wrap: wrap;
+        }
+        
+        .nav-tab {
+            padding: 15px 25px;
+            background: #f8f9fa;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border-radius: 10px 10px 0 0;
+            margin-right: 5px;
+        }
+        
+        .nav-tab.active {
+            background: #3498db;
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .nav-tab:hover {
+            background: #2980b9;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        h2 {
+            color: #2c3e50;
+            margin: 30px 0 20px 0;
+            padding: 15px 0;
+            border-bottom: 2px solid #3498db;
+            font-size: 1.8em;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 25px 0 15px 0;
+            font-size: 1.4em;
+        }
+        
+        .concept-box {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            color: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .definition {
+            background: #e8f6ff;
+            border-left: 5px solid #3498db;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 0 10px 10px 0;
+        }
+        
+        .important {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            border-left: 5px solid #f39c12;
+        }
+        
+        .code-block {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            margin: 15px 0;
+            overflow-x: auto;
+            position: relative;
+        }
+        
+        .code-block::before {
+            content: 'HTTP Example';
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            font-size: 12px;
+            color: #a0aec0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        th {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-weight: 600;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .status-success { color: #27ae60; font-weight: bold; }
+        .status-redirect { color: #f39c12; font-weight: bold; }
+        .status-error { color: #e74c3c; font-weight: bold; }
+        
+        .interactive-demo {
+            background: #f8f9fa;
+            border: 2px dashed #3498db;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .demo-button {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            margin: 10px;
+        }
+        
+        .demo-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+        
+        .quiz-section {
+            background: #f1f3f4;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        
+        .quiz-question {
+            margin: 15px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            background: #2c3e50;
+            color: white;
+            border-radius: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .nav-tabs {
+                flex-direction: column;
+            }
+            
+            .nav-tab {
+                margin-right: 0;
+                margin-bottom: 5px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .container {
+                margin: 10px;
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📡 HTTP Protocol Study Notes</h1>
+            <div class="subtitle">Complete Guide to Web Communication</div>
+        </div>
+        
+        <div class="footer">
+            <h3>📚 Study Summary</h3>
+            <p>You've completed the comprehensive HTTP Protocol study guide covering:</p>
+            <div style="display: flex; justify-content: space-around; flex-wrap: wrap; margin: 20px 0;">
+                <div>✅ HTTP Basics & Communication</div>
+                <div>✅ Headers & Message Structure</div>
+                <div>✅ Request Methods & Status Codes</div>
+                <div>✅ Caching Mechanisms</div>
+                <div>✅ HTTPS Security</div>
+                <div>✅ Web Trends</div>
+            </div>
+            <p><strong>Next Steps:</strong> Practice with real HTTP tools, explore browser DevTools, and stay updated with web standards!</p>
+        </div>
+    </div>
+    
+    <script>
+        function showTab(tabName) {
+            // Hide all tab contents
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.classList.remove('active'));
+            
+            // Remove active class from all tabs
+            const tabs = document.querySelectorAll('.nav-tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            // Show selected tab content
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+        
+        function showAlert(message) {
+            alert(message);
+        }
+        
+        // Add some interactive features
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add click effects to demo buttons
+            const demoButtons = document.querySelectorAll('.demo-button');
+            demoButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    this.style.transform = 'scale(0.95)';
+                    setTimeout(() => {
+                        this.style.transform = 'translateY(-2px)';
+                    }, 150);
+                });
+            });
+            
+            // Add hover effects to tables
+            const tables = document.querySelectorAll('table');
+            tables.forEach(table => {
+                const rows = table.querySelectorAll('tr');
+                rows.forEach(row => {
+                    row.addEventListener('mouseenter', function() {
+                        this.style.backgroundColor = '#e3f2fd';
+                    });
+                    row.addEventListener('mouseleave', function() {
+                        this.style.backgroundColor = '';
+                    });
+                });
+            });
+        });
+    </script>
+</body>
+</html>
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('overview')">📋 Overview</button>
+            <button class="nav-tab" onclick="showTab('basics')">🌐 HTTP Basics</button>
+            <button class="nav-tab" onclick="showTab('headers')">📝 Headers</button>
+            <button class="nav-tab" onclick="showTab('methods')">⚡ Methods & Status</button>
+            <button class="nav-tab" onclick="showTab('caching')">💾 Caching</button>
+            <button class="nav-tab" onclick="showTab('security')">🔐 HTTPS</button>
+            <button class="nav-tab" onclick="showTab('trends')">📈 Web Trends</button>
+        </div>
+        
+        <div id="overview" class="tab-content active">
+            <h2>📋 HTTP Protocol Overview</h2>
+            
+            <div class="concept-box">
+                <h3>🎯 What is HTTP?</h3>
+                <p><strong>HyperText Transfer Protocol (HTTP)</strong> is a networking protocol that runs over TCP/IP and governs communication between web browsers and web servers.</p>
+            </div>
+            
+            <div class="definition">
+                <h3>🔗 Key Relationship</h3>
+                <p><strong>TCP/IP (Transmission Control Protocol/Internet Protocol)</strong> is a protocol suite that governs how data packets are transferred over the internet from one machine to another.</p>
+            </div>
+            
+            <h3>📊 HTTP Versions</h3>
+            <table>
+                <tr>
+                    <th>Version</th>
+                    <th>Description</th>
+                    <th>Key Features</th>
+                </tr>
+                <tr>
+                    <td><strong>HTTP/1.1</strong></td>
+                    <td>Standard used for most of the web's lifetime</td>
+                    <td>Persistent connections, chunked encoding</td>
+                </tr>
+                <tr>
+                    <td><strong>HTTP/2</strong></td>
+                    <td>Speeds up information transfer</td>
+                    <td>Multiplexing, server push, header compression</td>
+                </tr>
+                <tr>
+                    <td><strong>HTTP/3</strong></td>
+                    <td>Latest version using UDP</td>
+                    <td>QUIC protocol, reduced latency, better performance</td>
+                </tr>
+            </table>
+            
+            <div class="important">
+                <h3>🎯 Learning Focus</h3>
+                <p>This material focuses on the basic HTTP workings that all standards share, providing a foundation for understanding web communication.</p>
+            </div>
+        </div>
+        
+        <div id="basics" class="tab-content">
+            <h2>🌐 HTTP Communication Basics</h2>
+            
+            <h3>🔄 Request-Response Cycle</h3>
+            <div class="definition">
+                <p>HTTP functions as a <strong>request-response protocol</strong> between web browsers and web servers.</p>
+            </div>
+            
+            <div class="concept-box">
+                <h3>📤 HTTP Request</h3>
+                <p>A message sent from the web browser to the web server asking for resources like HTML files, images, CSS stylesheets, JavaScript files, or videos.</p>
+            </div>
+            
+            <div class="concept-box">
+                <h3>📥 HTTP Response</h3>
+                <p>A message sent from the web server back to the web browser in response to an HTTP request, often containing the requested web resource.</p>
+            </div>
+            
+            <h3>🌐 Complete Communication Process</h3>
+            <ol style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                <li><strong>DNS Lookup:</strong> Browser extracts domain name from URL and performs DNS lookup to obtain the web server's IP address</li>
+                <li><strong>TCP Connection:</strong> Browser uses the IP to establish a TCP connection</li>
+                <li><strong>HTTP Communication:</strong> Browser initiates HTTP communication</li>
+                <li><strong>Request/Response:</strong> Multiple HTTP requests and responses for different resources</li>
+                <li><strong>Connection Close:</strong> TCP connection is closed when no more resources are needed</li>
+            </ol>
+            
+            <div class="interactive-demo">
+                <h3>🎮 Interactive Demo</h3>
+                <p>Understanding the flow: www.w3.org → DNS → 104.18.22.19 → TCP → HTTP</p>
+                <button class="demo-button" onclick="showAlert('DNS Lookup: www.w3.org resolves to 104.18.22.19')">🔍 DNS Lookup</button>
+                <button class="demo-button" onclick="showAlert('TCP Connection established with server')">🔗 TCP Connect</button>
+                <button class="demo-button" onclick="showAlert('HTTP Request sent for test.html')">📤 HTTP Request</button>
+            </div>
+        </div>
+        
+        <div id="headers" class="tab-content">
+            <h2>📝 HTTP Headers & Structure</h2>
+            
+            <h3>🏗️ HTTP Message Structure</h3>
+            <p>Both HTTP requests and responses consist of four parts:</p>
+            
+            <ol style="background: #e8f6ff; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                <li><strong>Start Line:</strong> Specifies HTTP version, request type/path, or status code/phrase</li>
+                <li><strong>Header Fields:</strong> Key-value pairs providing additional information</li>
+                <li><strong>Blank Line:</strong> Separates headers from body</li>
+                <li><strong>Message Body:</strong> Contains data being transferred (optional)</li>
+            </ol>
+            
+            <h3>📋 Example HTTP Request</h3>
+            <div class="code-block">
+GET /wiki/World_Wide_Web HTTP/1.1
+Host: en.wikipedia.org
+User-Agent: Mozilla/5.0 Chrome/48.0.2564
+
+[blank line]
+[optional message body]
+            </div>
+            
+            <h3>📋 Example HTTP Response</h3>
+            <div class="code-block">
+HTTP/1.1 200 OK
+Content-Length: 56579
+Content-Type: text/html
+Date: Fri, 12 Feb 2016 21:09:32 GMT
+Last-Modified: Thu, 11 Feb 2016 18:49:40 GMT
+Server: nginx/1.9.4
+
+[blank line]
+&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+&lt;title&gt;World Wide Web - Wikipedia&lt;/title&gt;
+...
+            </div>
+            
+            <h3>🔧 Common HTTP Headers</h3>
+            <table>
+                <tr>
+                    <th>Header</th>
+                    <th>Purpose</th>
+                    <th>Example</th>
+                </tr>
+                <tr>
+                    <td><strong>Host</strong></td>
+                    <td>Domain name for requested path</td>
+                    <td>en.wikipedia.org</td>
+                </tr>
+                <tr>
+                    <td><strong>User-Agent</strong></td>
+                    <td>Browser making the request</td>
+                    <td>Mozilla/5.0 Chrome/48.0.2564</td>
+                </tr>
+                <tr>
+                    <td><strong>Content-Length</strong></td>
+                    <td>Number of bytes in message body</td>
+                    <td>56579</td>
+                </tr>
+                <tr>
+                    <td><strong>Content-Type</strong></td>
+                    <td>Media type of message body</td>
+                    <td>text/html</td>
+                </tr>
+                <tr>
+                    <td><strong>Date</strong></td>
+                    <td>Response generation datetime</td>
+                    <td>Fri, 12 Feb 2016 21:09:32 GMT</td>
+                </tr>
+                <tr>
+                    <td><strong>Last-Modified</strong></td>
+                    <td>Resource last modification date</td>
+                    <td>Thu, 11 Feb 2016 18:49:40 GMT</td>
+                </tr>
+                <tr>
+                    <td><strong>Server</strong></td>
+                    <td>Web server software identifier</td>
+                    <td>nginx/1.9.4</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div id="methods" class="tab-content">
+            <h2>⚡ HTTP Methods & Status Codes</h2>
+            
+            <h3>🛠️ HTTP Request Methods</h3>
+            <table>
+                <tr>
+                    <th>Method</th>
+                    <th>Purpose</th>
+                    <th>Usage</th>
+                </tr>
+                <tr>
+                    <td><strong>GET</strong></td>
+                    <td>Request a representation of specified resource</td>
+                    <td>Most common, retrieve web pages</td>
+                </tr>
+                <tr>
+                    <td><strong>HEAD</strong></td>
+                    <td>Same as GET but without response body</td>
+                    <td>Check if resource exists</td>
+                </tr>
+                <tr>
+                    <td><strong>POST</strong></td>
+                    <td>Create new resource with message body contents</td>
+                    <td>Submit form data</td>
+                </tr>
+                <tr>
+                    <td><strong>PATCH</strong></td>
+                    <td>Modify existing resource with message body</td>
+                    <td>Partial updates</td>
+                </tr>
+                <tr>
+                    <td><strong>PUT</strong></td>
+                    <td>Replace existing resource with message body</td>
+                    <td>Complete replacement</td>
+                </tr>
+                <tr>
+                    <td><strong>DELETE</strong></td>
+                    <td>Delete an existing resource</td>
+                    <td>Remove resources</td>
+                </tr>
+            </table>
+            
+            <h3>📊 HTTP Response Status Codes</h3>
+            
+            <div class="definition">
+                <p>Status codes are three-digit numbers indicating the status of the requested resource.</p>
+            </div>
+            
+            <table>
+                <tr>
+                    <th>Code</th>
+                    <th>Status</th>
+                    <th>Meaning</th>
+                    <th>Category</th>
+                </tr>
+                <tr>
+                    <td><span class="status-success">200</span></td>
+                    <td>OK</td>
+                    <td>Standard response for successful request</td>
+                    <td>Success</td>
+                </tr>
+                <tr>
+                    <td><span class="status-redirect">301</span></td>
+                    <td>Moved Permanently</td>
+                    <td>Resource should always be requested at different URL</td>
+                    <td>Redirect</td>
+                </tr>
+                <tr>
+                    <td><span class="status-redirect">302</span></td>
+                    <td>Found</td>
+                    <td>Resource should temporarily be requested at different URL</td>
+                    <td>Redirect</td>
+                </tr>
+                <tr>
+                    <td><span class="status-redirect">304</span></td>
+                    <td>Not Modified</td>
+                    <td>Resource hasn't been modified since last request</td>
+                    <td>Caching</td>
+                </tr>
+                <tr>
+                    <td><span class="status-error">403</span></td>
+                    <td>Forbidden</td>
+                    <td>Browser doesn't have permission to access resource</td>
+                    <td>Client Error</td>
+                </tr>
+                <tr>
+                    <td><span class="status-error">404</span></td>
+                    <td>Not Found</td>
+                    <td>Resource could not be located</td>
+                    <td>Client Error</td>
+                </tr>
+                <tr>
+                    <td><span class="status-error">500</span></td>
+                    <td>Internal Server Error</td>
+                    <td>Something unexpected happened on web server</td>
+                    <td>Server Error</td>
+                </tr>
+            </table>
+            
+            <div class="important">
+                <h3>🎯 Browser Redirect Example</h3>
+                <p>When a browser receives a 301 or 302 status code with a <code>Location</code> header, it automatically redirects to the new URL.</p>
+            </div>
+            
+            <h3>📎 URL Shortening Example</h3>
+            <div class="code-block">
+GET /urlwiki HTTP/1.1
+Host: tinyurl.com
+
+HTTP/1.1 301 Moved Permanently  
+Date: Tue, 16 Feb 2016 16:38:59 GMT
+Location: http://en.wikipedia.org/wiki/URL_shortening
+            </div>
+        </div>
+        
+        <div id="caching" class="tab-content">
+            <h2>💾 Browser Caching</h2>
+            
+            <div class="concept-box">
+                <h3>🗃️ What is Browser Cache?</h3>
+                <p>An area on the computer's file system where web content can be stored by the web browser for quick retrieval later.</p>
+            </div>
+            
+            <h3>✅ Benefits of Caching</h3>
+            <ul style="background: #e8f6ff; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                <li>Reduces network traffic required to display previously visited webpages</li>
+                <li>Faster page loading times</li>
+                <li>Better user experience</li>
+                <li>Reduced server load</li>
+            </ul>
+            
+            <h3>🏷️ Entity Tags (ETags)</h3>
+            <div class="definition">
+                <p>An <strong>entity tag (ETag)</strong> is an identifier for a specific version of a web resource (e.g., 34905a3e285dd11).</p>
+            </div>
+            
+            <h3>🔄 ETag Caching Process</h3>
+            <ol style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                <li>Browser requests uncached resource test.html</li>
+                <li>Web server returns content with ETag: 123abc</li>
+                <li>Browser caches content with associated ETag</li>
+                <li>Browser requests cached test.html with <code>If-None-Match: 123abc</code></li>
+                <li>Server compares ETags:
+                    <ul>
+                        <li><strong>Same ETag:</strong> Returns 304 Not Modified (no body)</li>
+                        <li><strong>Different ETag:</strong> Returns 200 OK with new content and ETag</li>
+                    </ul>
+                </li>
+            </ol>
+            
+            <h3>📋 Other Caching Headers</h3>
+            <table>
+                <tr>
+                    <th>Header</th>
+                    <th>Purpose</th>
+                    <th>Example</th>
+                </tr>
+                <tr>
+                    <td><strong>If-Modified-Since</strong></td>
+                    <td>Request resource only if modified after date</td>
+                    <td>Wed, 01 Sep 2019 13:24:52 GMT</td>
+                </tr>
+                <tr>
+                    <td><strong>Expires</strong></td>
+                    <td>When cached resource becomes stale</td>
+                    <td>Wed, 01 Sep 2019 13:24:52 GMT</td>
+                </tr>
+                <tr>
+                    <td><strong>Cache-Control</strong></td>
+                    <td>Caching directives</td>
+                    <td>no-store, max-age=180</td>
+                </tr>
+            </table>
+            
+            <div class="interactive-demo">
+                <h3>🔧 Chrome DevTools Tip</h3>
+                <p>View 304 responses by opening Network tab and ensuring "Disable cache" is NOT checked.</p>
+                <button class="demo-button" onclick="showAlert('Open DevTools → Network tab → Uncheck Disable cache → Reload page')">🛠️ DevTools Guide</button>
+            </div>
+        </div>
+        
+        <div id="security" class="tab-content">
+            <h2>🔐 HTTPS Security</h2>
+            
+            <div class="concept-box">
+                <h3>🔒 What is HTTPS?</h3>
+                <p><strong>HTTPS</strong> encrypts HTTP traffic between a browser and web server so network sniffers cannot intercept sensitive information.</p>
+            </div>
+            
+            <div class="important">
+                <h3>⚠️ HTTP Security Risk</h3>
+                <p>All HTTP traffic can be viewed by third parties using network sniffers, making passwords, credit card numbers, and financial transactions vulnerable.</p>
+            </div>
+            
+            <h3>🛡️ How HTTPS Works</h3>
+            <ol style="background: #e8f6ff; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                <li><strong>TLS Protocol:</strong> HTTPS uses Transport Layer Security (TLS) with asymmetric public keys</li>
+                <li><strong>Digital Certificate:</strong> Website acquires certificate from trusted Certificate Authority</li>
+                <li><strong>Encryption:</strong> Certificate contains public key used by TLS to encrypt data</li>
+                <li><strong>Secure Communication:</strong> All data transmitted is encrypted and secure</li>
+            </ol>
+            
+            <h3>🔑 HTTPS Transaction Steps</h3>
+            <div class="quiz-section">
+                <h4>🎯 Interactive Exercise: Put the HTTPS steps in order</h4>
+                <div class="quiz-question">
+                    <p><strong>Available Steps:</strong></p>
+                    <ul>
+                        <li>Browser and web server generate session keys</li>
+                        <li>Browser and web server transmit encrypted data</li>
+                        <li>Browser requests an HTTPS connection to webpage</li>
+                        <li>Web server sends digital certificate to browser</li>
+                    </ul>
+                </div>
+                <button class="demo-button" onclick="showAlert('Correct Order: 1) Request HTTPS connection 2) Server sends certificate 3) Generate session keys 4) Transmit encrypted data')">✅ Show Answer</button>
+            </div>
+            
+            <div class="definition">
+                <h3>🌐 Browser HTTPS Indicators</h3>
+                <p>Modern browsers show a lock icon (🔒) in the address bar when a secure HTTPS connection is established.</p>
+            </div>
+        </div>
+        
+        <div id="trends" class="tab-content">
+            <h2>📈 Web Trends</h2>
+            
+            <div class="concept-box">
+                <h3>🚀 The Challenge of Prediction</h3>
+                <p>"Web technology is changing so fast that predicting how web tools and behaviors will have changed, even a few years from now, is very challenging."</p>
+            </div>
+            
+            <h3>🎯 Why Study Web Trends?</h3>
+            <ul style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                <li>Understanding current technological direction</li>
+                <li>Preparing for future developments</li>
+                <li>Making informed technology decisions</li>
+                <li>Staying competitive in web development</li>
+            </ul>
+            
+            <div class="important">
+                <h3>💡 Yogi Berra's Wisdom</h3>
+                <p><em>"It's tough to make predictions, especially about the future."</em> - Famous baseball player and manager</p>
+                <p>This humorous quote highlights the inherent difficulty in predicting technological trends.</p>
+            </div>
+            
+            <h3>🔮 Significant Current Trends</h3>
+            <div class="definition">
+                <p>Despite prediction challenges, some significant trends exist and are important for web developers to consider:</p>
+            </div>
+            
+            <table>
+                <tr>
+                    <th>Trend Category</th>
+                    <th>Key Developments</th>
+                    <th>Impact</th>
+                </tr>
+                <tr>
+                    <td><strong>Performance</strong></td>
+                    <td>HTTP/2, HTTP/3, CDNs</td>
+                    <td>Faster loading, better UX</td>
+                </tr>
+                <tr>
+                    <td><strong>Security</strong></td>
+                    <td>HTTPS everywhere, advanced TLS</td>
+                    <td>Enhanced privacy, trust</td>
+                </tr>
+                <tr>
+                    <td><strong>Mobile</strong></td>
+                    <td>Mobile-first design, PWAs</td>
+                    <td>Responsive, app-like experiences</td>
+                </tr>
+                <tr>
+                    <td><strong>APIs</strong></td>
+                    <td>RESTful services, GraphQL</td>
+                    <td>Better data integration</td>
+                </tr>
+            </table>
+            
+            <div class="interactive-demo">
+                <h3>🎮 Future Predictions Exercise</h3>
+                <p>What web trends do you think will be important in the next 5 years?</p>
+                <button class="demo-button" onclick="showAlert('Some predictions: AI integration, WebAssembly adoption, enhanced AR/VR web experiences, improved accessibility standards')">🔮 View Predictions</button>
+            </div>
+        </div>
+        
